@@ -1,0 +1,389 @@
+/* Dialogs, buttons and the game: visual polish with Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+   https://heydamir.design/unslop · https://creativecommons.org/licenses/by/4.0/ */
+*{box-sizing:border-box}
+:root{
+  --sans:"Segoe UI",system-ui,sans-serif;
+  --mono:Consolas,ui-monospace,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --edge:clamp(20px,4vw,64px);
+  --cell:4px;
+}
+body{
+  margin:0;font:400 16px/1.5 var(--sans);color:var(--ink);background:#74446a;
+  --ink:#271f33;--contrast:#fff9ed;--muted:#655e6d;--secondary:#494453;
+  --paper:#fffaf1;--surface:#f3eee7;--line:#2820321a;--hover:#2820320f;
+  --accent:#934121;--focus:#8c3410;--positive:#246247;
+}
+body.night{
+  background:#181d46;color-scheme:dark;
+  --ink:#fff6e5;--contrast:#211e2d;--muted:#b0acbd;--secondary:#dad7e1;
+  --paper:#191924;--surface:#252532;--line:#fff6e517;--hover:#fff6e514;
+  --accent:#ffcb9f;--focus:#ffd19e;--positive:#a0ddbb;
+}
+/* Text over the lake always sits on a darkened part of the scene, so its colours do not change with the theme. */
+.text{
+  --ink:#fff6e5;--contrast:#271f33;--muted:#d9cbd8;--secondary:#f0e4e4;
+  --surface:#fff6e51f;--line:#fff6e533;--hover:#fff6e51a;--accent:#ffcb9f;--focus:#ffd19e;
+}
+button,a,input{font:inherit;color:inherit}
+button,a{
+  cursor:pointer;text-decoration:none;border:0;background:none;padding:0;
+  transition:background-color .16s var(--ease),color .16s var(--ease),opacity .16s var(--ease),transform .16s var(--ease)
+}
+button,a{touch-action:manipulation}
+button:disabled{opacity:.65;cursor:wait}
+button:active:not(:disabled),a:active{transform:scale(.98)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+strong,b,h1,h2,h3{font-weight:600}
+h1,h2,h3,p{margin:0}
+small{display:block;font-size:13px;line-height:20px;color:var(--muted)}
+svg{display:block;width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+
+/* The lake */
+#stage{position:fixed;inset:0 0 auto;height:100vh;height:100lvh;overflow:hidden;z-index:-1;background:linear-gradient(#91cbf4,#ebe5e2 18%,#ffe1ae 36%,#ffad78 56%,#df7882 66%,#74446a)}
+.night #stage{background:linear-gradient(#0c112e,#282358 22%,#524486 42%,#c87ba2 58%,#39396d 66%,#181d46)}
+#stage canvas{display:block;image-rendering:pixelated}
+/* Without WebGL: a flat picture of the lake and a plain backing for the text */
+body:not(.live) #stage canvas{width:100%;height:100%;object-fit:cover}
+body:not(.live) .text{padding:24px;border-radius:16px;background:#2b1a3ce0}
+.live #stage canvas{opacity:0}
+.live #stage.ready canvas{opacity:1;transition:opacity .5s}
+#firefly{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:3;pointer-events:none}
+#orb,#launchGame{position:fixed;top:0;left:0;border-radius:50%;z-index:0;will-change:transform;transition:none}
+#launchGame{display:grid;place-items:center;width:72px;height:72px}
+#launchGame span{position:absolute;bottom:100%;font:500 13px/20px var(--sans);padding:4px 12px;background:var(--paper);color:var(--ink);border-radius:8px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .16s,transform .2s var(--ease)}
+#launchGame:is(:hover,:focus-visible) span{opacity:1;transform:none}
+
+/* Header */
+header,.sky-controls,#menu,.actions,.bar,.address,.cert-links{display:flex;align-items:center}
+header{position:fixed;inset:0 0 auto;z-index:2;justify-content:space-between;gap:12px;padding:max(clamp(12px,2.4svh,24px),env(safe-area-inset-top)) var(--edge) 0;pointer-events:none}
+header>*{pointer-events:auto;background:var(--paper);color:var(--ink);border-radius:12px;transition:background-color .6s,color .6s}
+header button,.copy,.bar button{display:grid;place-items:center;width:44px;height:44px;border-radius:10px}
+header button:hover,#menu a:hover,.bar button:hover,.copy:hover{background-color:var(--hover)}
+.marks{display:flex;align-items:center;gap:2px}
+.brand{position:relative}
+.brand svg{width:30px;height:auto;fill:currentColor;stroke:none;transition:opacity .16s}
+.brand:after{content:'>_';position:absolute;font:500 17px/1 var(--mono);opacity:0;transition:opacity .16s}
+.brand:is(:hover,:focus-visible) svg{opacity:0}
+.brand:is(:hover,:focus-visible):after{opacity:1}
+header #playButton{display:flex;align-items:center;gap:8px;width:auto;padding:0 14px 0 10px;font-size:15px;font-weight:500}
+#playButton svg{width:22px;height:22px}
+.sky-controls{gap:4px}
+#menu a{font-size:15px;line-height:20px;font-weight:500;padding:12px 14px;border-radius:10px;color:var(--secondary)}
+#menu a[aria-current]{color:var(--ink);box-shadow:inset 0 -2px var(--accent);border-radius:0}
+#clock{display:flex;gap:8px;width:auto;padding-inline:12px 8px;font:500 15px/20px var(--mono);font-variant-numeric:tabular-nums}
+#clock .chevron{width:14px;height:14px}
+#theme svg{width:20px;height:20px}
+#clock:not(.located) .pin,#clock.located .dial,.night .moon,body:not(.night) .sun{display:none}
+
+/* The page steps back while the console is open or a game is on */
+header,main,#weatherCredit{transition:opacity .3s,visibility .3s}
+:is(.playing,.console-open) :is(header,main),.playing #weatherCredit{opacity:0;visibility:hidden}
+
+/* Sections. The page scrolls as usual; the gaps between sections are the camera's flights. */
+main{position:relative;z-index:1;pointer-events:none}
+main section{display:grid;align-items:center;min-height:100vh;min-height:100svh;padding:96px var(--edge) 56px;margin-bottom:50vh;margin-bottom:50svh}
+main section:last-child{margin-bottom:0}
+.text{width:min(100%,28rem);color:var(--ink);pointer-events:auto}
+.left .text{justify-self:start;width:min(28rem,46vw);margin-left:clamp(0px,3vw,56px)}
+.right .text{justify-self:end;width:min(28rem,46vw);margin-right:clamp(0px,3vw,56px)}
+.text p{font-size:clamp(18px,1.35vw,21px);line-height:1.5;text-wrap:pretty}
+.text h2{font-size:48px;line-height:1.1;letter-spacing:-.02em;margin-bottom:24px}
+.text h2+.role{margin-bottom:4px;color:var(--accent);font-weight:500}
+.role span{margin-left:8px;font:400 .85em var(--mono);color:var(--muted)}
+/* Block lettering drawn by site.js from the same alphabet as the name in the lake */
+.blocks{width:auto;max-width:100%;height:calc(var(--rows)*var(--cell));stroke:none;overflow:visible;margin-top:calc(var(--up,0)*var(--cell)*-1);margin-bottom:calc((10 - var(--rows) + var(--up,0))*var(--cell))}
+.blocks path{fill:currentColor}
+.blocks path:first-child{fill:#8f4566}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+#top{align-items:end;justify-items:center;text-align:center;padding-bottom:clamp(24px,6svh,64px)}
+#top .text{width:min(100%,40rem)}
+h1{font-size:clamp(52px,9vw,80px);line-height:1.05;letter-spacing:-.03em;margin-bottom:12px}
+/* In 3D the name stands in the lake */
+.live h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+#top p{font-size:clamp(18px,1.6vw,23px);line-height:1.4;text-wrap:balance}
+.actions{gap:12px;margin-top:24px;justify-content:center}
+.action,#locate,.choices button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-size:15px;line-height:20px;font-weight:500;border-radius:10px;
+  min-height:44px;padding:12px 20px;background:var(--surface)
+}
+.action.primary{background:var(--ink);color:var(--contrast)}
+.action.secondary{background:var(--hover);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 38%,transparent)}
+.action:hover{opacity:.86}
+.action.secondary:hover{opacity:1;background:color-mix(in srgb,currentColor 18%,transparent)}
+.actions .action{min-width:144px}
+
+/* The certificate waits behind this button */
+#viewCert{display:inline-flex;align-items:center;gap:14px;margin-top:28px;padding:12px 20px 12px 14px;text-align:left;border-radius:12px;background:var(--hover);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 38%,transparent)}
+#viewCert:hover{background:color-mix(in srgb,currentColor 18%,transparent)}
+#viewCert svg{width:28px;height:28px;color:var(--accent)}
+#viewCert strong{display:block;font-size:16px;font-weight:500;line-height:22px}
+#certificate{overflow:hidden auto}
+
+.address{gap:12px;padding:14px 0}
+.address+.address{border-top:1px solid var(--line)}
+.address a{flex:1;min-width:0;overflow-wrap:anywhere}
+.address a strong{font-size:20px;line-height:28px;font-weight:500}
+.address a[target] strong{display:inline-flex;align-items:center;gap:6px}
+.address a[target] svg{width:16px;height:16px;color:var(--muted)}
+.address a:hover strong,#settings a:hover{text-decoration:underline;text-underline-offset:3px}
+.copy{flex:none;color:var(--secondary);background:var(--surface)}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;font-size:15px;color:var(--muted)}
+.back:hover{color:var(--ink)}
+
+output,#weatherCredit{position:fixed;background:var(--paper);color:var(--ink);font-size:14px;line-height:20px;padding:8px 16px;border-radius:8px;z-index:2}
+output{bottom:max(5svh,calc(env(safe-area-inset-bottom) + 32px));left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:92vw;pointer-events:none}
+output:empty{display:none}
+#weatherCredit{right:12px;bottom:max(8px,env(safe-area-inset-bottom));padding:2px 8px;font-size:12px;color:var(--secondary)}
+#weatherCredit:hover{text-decoration:underline}
+
+/* Shared dialog surfaces */
+dialog{
+  width:min(432px,calc(100vw - 32px));max-width:none;max-height:92dvh;
+  border-radius:16px;padding:0;border:1px solid var(--line);background:var(--paper);
+  color:var(--ink);font:400 15px/22px var(--sans);box-shadow:0 12px 40px #090b1626;
+  scrollbar-width:thin;scrollbar-color:var(--muted) transparent;overscroll-behavior:contain
+}
+dialog:focus{outline:0}
+dialog::backdrop{background:#10122070;backdrop-filter:blur(3px)}
+dialog[open]::backdrop{animation:dim .28s ease-out both}
+dialog.exiting::backdrop{animation:undim .19s ease-in both}
+dialog.exiting{pointer-events:none}
+dialog.under{transform:scale(.965) translateY(8px)}
+dialog.under::backdrop{backdrop-filter:none}
+@keyframes dim{from{opacity:0}to{opacity:1}}
+@keyframes undim{to{opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+  dialog{transition:transform .32s var(--ease)}
+  html{scroll-behavior:smooth}
+  header,#top .text{animation:firstLight .6s var(--ease) backwards}
+  #top .text{animation-delay:.5s}
+  @keyframes firstLight{from{opacity:0;transform:translateY(8px)}}
+  #theme svg{animation:turn .4s var(--ease)}
+  @keyframes turn{from{transform:rotate(-65deg) scale(.7);opacity:.3}}
+}
+.bar{gap:12px;min-height:60px;padding:8px 12px 8px 24px;border-bottom:1px solid var(--line);font-size:18px;font-weight:600;line-height:24px}
+.bar button{flex:none;margin-left:auto}
+.bar small{font-weight:400}
+#certificate{width:min(94vw,900px,104dvh)}
+#certificate img{display:block;width:100%;height:auto}
+#certificate small{color:var(--positive)}
+#locationStatus{color:var(--accent)}
+.cert-links{gap:12px;justify-content:center;padding:16px}
+.settings-body{padding:20px 24px 24px}
+.settings-body h2{font-size:16px;line-height:24px}
+.choices{display:flex;position:relative;isolation:isolate;border-radius:12px;padding:4px;background:var(--surface);margin:8px 0 12px;--count:3}
+#weatherModes{--count:4}
+.choices::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/var(--count));border-radius:8px;background:var(--ink);transform:translateX(calc(100% * var(--choice,0)));transition:transform .3s var(--ease);z-index:-1}
+.choices button{flex:1;min-width:0;min-height:36px;padding:8px 0;font-size:14px;border-radius:8px;color:var(--secondary);background:transparent}
+.choices button[aria-pressed=true]{background:transparent;color:var(--contrast)}
+.settings-body small{margin-top:4px;font-size:14px}
+#locate{margin:16px 0 8px;width:100%;font-size:14px}
+#settings hr{height:1px;border:0;background:var(--line);margin:20px 0}
+#settings a{text-decoration:underline;color:var(--ink)}
+#locationStatus:empty{display:none}
+#weatherStatus{color:var(--secondary)}
+
+/* Console: slides down over the lake, so the scene below answers the commands */
+#shell{
+  --accent:#ffcb9f;--focus:#ffcb9f;--shade:#14131f;
+  position:fixed;inset:0 0 auto;z-index:5;height:min(48vh,31rem);height:min(48svh,31rem);display:flex;flex-direction:column;
+  background:color-mix(in srgb,var(--shade) 95%,transparent);color:#e9dfd3;font:400 15px/1.55 var(--mono);color-scheme:dark
+}
+#shell::after{content:"";position:absolute;inset:100% 0 auto;height:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--shade) 95%,transparent) 50%,transparent 0) 0 0/32px 8px}
+.shell-bar{display:flex;align-items:center;gap:12px;min-height:48px;padding:max(4px,env(safe-area-inset-top)) 8px 4px var(--edge);border-bottom:1px solid #fff6e51f}
+.shell-bar b{color:var(--accent)}
+.shell-bar span{font-weight:500;color:#fff6e5;white-space:nowrap}
+#shortcuts{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+#shortcuts button{flex:none;min-height:36px;padding:6px 12px;border-radius:8px;background:#fff6e512;color:#fff6e5;font-size:14px}
+#shortcuts button:hover,#consoleClose:hover{background:#fff6e526}
+#consoleClose{display:grid;place-items:center;flex:none;width:44px;height:40px;border-radius:8px}
+#log{flex:1;overflow:auto;padding:14px var(--edge) 20px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#fff6e54d transparent;cursor:text}
+#lines{white-space:pre-wrap;overflow-wrap:anywhere}
+#lines button,#lines a{text-align:left;white-space:inherit;border-radius:3px}
+#lines :is(button,a):hover{text-decoration:underline;text-underline-offset:3px}
+#shell .cmd,#shell a{color:#8fe9dd}
+#shell .file{color:#fff6e5}
+#shell .cool{color:#a5cdf6}
+#shell :is(.hot,.prompt){color:var(--accent)}
+#shell .dim{color:#928ba8}
+#shell .ok{color:#a8e3a0}
+#shell .bad{color:#ff9d8c}
+#shell .entered{color:#fff6e5;margin-top:6px}
+#lines .hang{padding-left:13ch;text-indent:-13ch}
+#lines .hang *{text-indent:0}
+#command{display:flex;gap:1ch;margin-top:6px}
+#command.busy{opacity:.4}
+#prompt{color:var(--accent);white-space:nowrap}
+.field{position:relative;flex:1;min-width:0;overflow:hidden}
+#line{display:block;width:100%;padding:0;border:0;outline:0;background:none;color:#fff6e5;caret-color:var(--accent);font:inherit;line-height:inherit}
+#ghost{position:absolute;inset:0 auto auto 0;translate:var(--shift,0) 0;color:#6f6988;pointer-events:none;white-space:pre}
+@media(pointer:coarse){#shell{font-size:16px}}
+@media(max-width:760px){
+  #shell{height:min(54vh,30rem);height:min(54svh,30rem);font-size:14px}
+  #line,#ghost{font-size:16px;line-height:1.36}
+  .shell-bar{flex-wrap:wrap;gap:4px 10px;padding-left:16px}
+  .shell-bar #consoleClose{margin-left:auto}
+  #shortcuts{order:1;width:100%;margin:0 0 4px}
+  #log{padding:10px 16px 16px}
+}
+
+/* The game on the lake */
+#voyage{position:fixed;inset:0;z-index:4;overflow:hidden;outline:0;touch-action:none;user-select:none;-webkit-user-select:none;color:#fff6e5;cursor:crosshair;--focus:#ffcb9f;--ink:#fff6e5;--contrast:#271f33;--hover:#fff6e51a}
+#voyage::before{content:"";position:absolute;inset:0 0 auto;height:150px;background:linear-gradient(#1a1030b8,#1a103000);pointer-events:none}
+#voyage.hurt::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(transparent 45%,#e2401f99);animation:hurt .6s ease-out both}
+@keyframes hurt{to{opacity:0}}
+.v-top{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:12px;padding:max(16px,env(safe-area-inset-top)) var(--edge) 0;pointer-events:none}
+#voyage button{pointer-events:auto}
+#voyage .blocks{display:block;margin:0}
+#vScore .blocks{--cell:5px}
+#vStreak{display:flex;align-items:center;gap:10px;min-height:27px;margin-top:10px}
+#vStreak .blocks{--cell:3px;color:#ffcb9f}
+#vStreak i{display:block;width:96px;height:6px;background:linear-gradient(#ffcb5f,#ffcb5f) 0/calc(var(--full,0)*100%) 100% no-repeat #fff6e52e;transition:background-size .2s var(--ease)}
+#vWord{display:none;gap:4px;padding-top:4px}
+#vWord .blocks{--cell:2px;opacity:.4}
+#vWord .lit .blocks{opacity:1;color:#ffd977}
+.v-tools{grid-column:3;display:flex;align-items:center;justify-content:flex-end;gap:6px}
+#vLives{display:flex;gap:5px;margin-right:8px}
+#vLives svg{width:26px;height:26px;fill:#ff6b74;stroke:none;filter:drop-shadow(2px 2px 0 #4a1638)}
+#vLives svg.empty{fill:#fff6e540;filter:none}
+.v-tools button{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#1a103080}
+.v-tools button:hover{background:#1a1030c0}
+.v-tools svg{width:22px;height:22px}
+#vSound[aria-pressed=true] .cross,#vSound[aria-pressed=false] .waves{display:none}
+#vBanner{position:absolute;inset:max(14px,env(safe-area-inset-top)) auto auto 50%;translate:-50% 0;display:grid;justify-items:center;gap:14px;width:max-content;max-width:calc(100vw - 32px);padding:18px 28px 16px;border-radius:14px;background:#1a1030d9;text-align:center;pointer-events:none}
+#vBanner .blocks{--cell:5px;color:#ffe3a6;max-width:100%}
+#vBanner p{font-size:17px;line-height:24px}
+.sheet{position:absolute;top:50%;left:50%;translate:-50% -50%;width:min(31rem,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow:auto;padding:30px 32px 28px;border-radius:18px;background:#1a1030ed;text-align:center;cursor:default}
+.sheet h2{margin-bottom:20px}
+.sheet .blocks{--cell:4px;max-width:100%;margin-inline:auto!important}
+.sheet p{font-size:17px;line-height:1.5;text-wrap:pretty}
+.sheet p+p{margin-top:10px}
+.sheet .actions{margin-top:24px}
+#voyage.resting .v-tools :is(#vPause,#vExit){display:none}
+#vSpeech{position:absolute;inset:0 auto auto 0;padding:6px 14px;border-radius:10px;background:#fffaf1;color:#271f33;font-size:16px;font-weight:600;line-height:22px;white-space:nowrap;pointer-events:none}
+#vSpeech::after{content:"";position:absolute;top:100%;left:calc(50% - 4px);width:8px;height:8px;background:#fffaf1}
+@media(max-aspect-ratio:1/1),(max-width:760px){
+  #vScore .blocks{--cell:4px}
+  #vWord{display:flex;position:absolute;top:calc(max(16px,env(safe-area-inset-top)) + 58px);right:var(--edge)}
+  .v-top{grid-template-columns:1fr auto}
+  #vLives svg{width:20px;height:20px}
+  #vLives{margin-right:2px}
+  .v-tools{grid-column:2;gap:4px}
+  #vBanner{top:104px}
+  #vBanner .blocks{--cell:4px}
+  #vBanner{padding:14px 18px}
+  .sheet{padding:24px 20px 20px}
+  .sheet .blocks{--cell:3px}
+}
+@media(max-height:520px){
+  #vBanner{top:8px;padding:8px 18px;gap:6px}
+  #vBanner .blocks,#vScore .blocks{--cell:3px}
+  .sheet{padding:16px 24px}
+  .sheet h2{margin-bottom:10px}
+  .sheet p{font-size:15px}
+  .sheet .actions{margin-top:14px}
+}
+
+/* The old arcade */
+#game{width:min(796px,calc(100vw - 24px),calc((96dvh - 198px)*1.78));min-width:min(340px,calc(100vw - 24px));max-height:96dvh}
+#game .bar{min-height:52px;padding:4px 8px 4px 20px}
+#arena{padding:12px 16px 16px}
+.stats,.game-bottom,.legend{display:flex;align-items:center;gap:12px}
+.stats{gap:20px;margin:0 4px 12px;font:500 14px/20px var(--sans);font-variant-numeric:tabular-nums}
+.stats span{white-space:nowrap}
+.stats b{margin-left:4px;font:600 16px var(--mono)}
+#score{color:var(--accent)}
+#lives{margin-left:auto;display:flex;gap:4px}
+#lives svg{width:18px;fill:#e36571;stroke:none}
+#lives svg.empty{opacity:.25}
+.playfield{position:relative;border-radius:10px;background:#141833;overflow:hidden}
+#field{position:static;display:block;width:100%;height:auto;touch-action:none;cursor:crosshair}
+#field:focus-visible{outline-offset:-3px;outline-color:#ffde8e}
+#notice{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#0b0e28a8;color:#fff4dc;pointer-events:none}
+#notice[hidden]{display:none}
+#notice b{font-size:clamp(20px,4vw,32px);line-height:1.15}
+#notice span{font:14px/20px var(--mono)}
+.legend{gap:16px;font-size:13px;line-height:20px;color:var(--secondary);justify-content:center;margin:12px 0}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend svg{stroke:none;width:16px;height:16px}
+.game-bottom{justify-content:space-between;border-top:1px solid var(--line);padding-top:12px}
+#play{min-width:132px}
+#hint{font:14px/20px var(--sans);color:var(--secondary)}
+#game .bar svg{width:20px;height:20px}
+#gameSky{display:flex;width:auto;padding:0 8px;gap:8px;color:var(--secondary);font:14px/20px var(--mono)}
+#game .bar #closeGame{margin:0}
+@media(max-width:420px){
+  #gameSky time{display:none}
+  #game .bar #gameSky{padding:0 6px}
+}
+#combo{position:absolute;top:8px;left:8px;color:#fff1ac;font:600 14px/20px var(--mono);background:#141432c9;border-radius:6px;padding:2px 8px;pointer-events:none}
+@media(max-width:620px),(max-height:550px){
+  #game .bar{font-size:16px;gap:8px;min-height:44px;padding:0 8px 0 12px}
+  #arena{padding:8px}
+  .stats{gap:10px;font-size:12px;margin:0 2px 8px}
+  .stats b{font-size:14px;margin:0}
+  #lives{gap:2px}
+  #lives svg{width:14px}
+  .legend{margin:8px 0;justify-content:space-evenly;gap:4px;font-size:12px}
+  .legend span{gap:4px}
+  .game-bottom{padding-top:8px;gap:8px}
+  #hint{font-size:13px;line-height:18px}
+  #play{min-width:100px;padding:10px 12px;font-size:14px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #game{width:min(96vw,calc((96dvh - 78px)*1.78 + 132px))}
+  #game .bar,#game .bar button{min-height:32px;height:32px}
+  #arena{display:grid;grid-template-columns:1fr 112px;gap:8px}
+  .stats{grid-column:1/-1;margin:0}
+  .legend,.game-bottom{flex-direction:column;align-items:flex-start;margin:0}
+  .legend{justify-content:start}
+  .game-bottom{position:absolute;bottom:8px;right:8px;width:112px;border:0}
+  #hint{display:none}
+}
+@media(min-width:1000px) and (min-height:700px){:root{--cell:5px}}
+@media(min-width:1500px) and (min-height:800px){:root{--cell:6px}}
+@media(min-width:2100px) and (min-height:1100px){
+  :root{--cell:8px}
+  .left .text,.right .text{width:38rem}
+  .text p,#top p{font-size:28px}
+}
+@media(max-width:980px){#menu{display:none}}
+@media(max-width:420px){header #playButton{padding:0 10px}#playButton span{display:none}}
+/* Portrait screens: the scene keeps the upper half, the text takes the lower one */
+@media(max-aspect-ratio:1/1),(max-width:760px){
+  main section{align-items:end;padding-bottom:max(40px,calc(env(safe-area-inset-bottom) + 24px))}
+  .left .text,.right .text,#top .text{width:100%;max-width:34rem;margin:0}
+  .left .text,.right .text{justify-self:start}
+  .text h2{margin-bottom:16px}
+  .text p{line-height:1.45}
+  #viewCert{margin-top:20px}
+  #top{padding-bottom:max(48px,calc(env(safe-area-inset-bottom) + 32px))}
+}
+@media(max-width:600px){
+  header{padding-top:max(12px,env(safe-area-inset-top))}
+  .actions{gap:8px}
+  .actions .action{min-width:128px;flex:1;padding-inline:16px}
+  .bar{padding-left:16px;font-size:16px}
+  .address{gap:8px;padding:10px 0}
+  .address a strong{font-size:18px;line-height:26px}
+  .settings-body{padding:16px}
+  .cert-links{display:grid;gap:8px;padding:12px}
+  #weatherCredit{font-size:11px}
+}
+@media(max-height:560px){
+  main section{padding-block:68px 24px}
+  .text h2{margin-bottom:12px}
+  .text p{font-size:17px}
+  #viewCert{margin-top:12px;padding:8px 16px 8px 10px}
+  .address{padding:6px 0}
+}
+@media(prefers-reduced-motion:reduce){
+  dialog[open]::backdrop{animation:none}
+  dialog.under{transform:none}
+  button,a,header,main,header>*,.choices::before,#launchGame span{transition:none}
+  button:active:not(:disabled),a:active{transform:none}
+}
